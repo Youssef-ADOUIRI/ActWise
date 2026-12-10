@@ -263,6 +263,18 @@ Tick a box only when the work is **committed**. Commit after every step.
 - [ ] Upload demo with `data/demo/talentsort.docx` against the real API
 - [ ] Screen captures: Slack, MCP, Sheets, upload
 
+### Step 11b: Hybrid search in Qdrant (not in the guide; decision 015)
+
+- [x] `[test]` `test_sparse_vectors_add_up_to_the_bm25_score`
+- [x] `[test]` `test_bm25_in_qdrant_scores_as_bm25`, `test_stage_one_in_qdrant_matches_in_process` (Qdrant in process in CI, plus the Docker server when it runs)
+- [x] `[test]` `test_ties_come_back_sorted_by_key`, `test_fusion_falls_back_when_qdrant_fails`
+- [x] `retrieval/qdrant_hybrid.py`: dense + BM25 (our weights, Qdrant's IDF) + RRF in one `query_points`; `LocalFusion` and `FallbackFusion` in `retrieval/hybrid.py`; `QdrantStore` and `FallbackStore` removed
+- [x] `make index-cloud` → `actwise_ft_int8_hybrid`; J′ on dev: same Recall@5 as J, ties aside the same lists, 58 ms/query
+- [x] The API serves E′ (`hybrid-binding-qdrant`), in process when Qdrant is down
+- [ ] Free disk space, start Docker, `docker compose up -d qdrant`, `make index` → `actwise_bge_m3_hybrid`; E′ on dev against E
+- [ ] `make serve` with Qdrant up, then down (the fallback is logged)
+- [ ] Delete the old dense-only collections `actwise_bge_m3` and `actwise_ft_int8`
+
 ### Step 12: Observability
 
 - [ ] `[test]` `test_traceable_is_noop_without_langsmith`
@@ -285,7 +297,7 @@ Tick a box only when the work is **committed**. Commit after every step.
 - [ ] Secrets: gemini, groq, qdrant, gsheets; grant `secretAccessor`
 - [ ] **EUR 1 budget alert** (50 / 90 / 100 %)
 - [x] Qdrant Cloud cluster + `make index-cloud` (step 9)
-- [ ] `api/app.py`: the cloud profile (the ONNX embedder of step 9, Qdrant Cloud)
+- [ ] `api/app.py`: the cloud profile, J′ (`hybrid-binding-int8-qdrant`: the ONNX embedder of step 9, Qdrant Cloud)
 - [ ] `requirements-cloud.txt`, multi-stage `Dockerfile`, image **< 450 MB** compressed
 - [ ] `deploy/env.yaml`
 - [ ] Manual first deploy (`--max-instances 1`, decision 009) + smoke tests + cold start ≤ 15 s
@@ -307,7 +319,7 @@ Tick a box only when the work is **committed**. Commit after every step.
 - [ ] `tests/load/locustfile.py` → p50/p95, error rate, RPS, instance count
 - [ ] Drill: cap exhausted → 429 + UI message
 - [ ] Drill: Gemini key removed → fallback logged
-- [ ] Drill: Qdrant down → NumPy fallback
+- [ ] Drill: Qdrant down → `FallbackFusion` runs stage 1 in process (decision 015)
 - [ ] `docs/model_card.md`
 
 ---

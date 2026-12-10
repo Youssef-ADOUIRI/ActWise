@@ -5,6 +5,26 @@ Add a section for every step you commit.
 
 ---
 
+## 2026-12-10: Hybrid search in Qdrant
+
+**Goal:** run stage 1 of the hybrid search (dense, BM25, RRF) in Qdrant instead of NumPy, with the in-process version as fallback (decision 015).
+**Branch:** `qdrant-hybrid`
+
+| File | What | Why |
+|---|---|---|
+| `src/actwise/retrieval/qdrant_hybrid.py` | `QdrantHybrid`: one collection per embedder with a dense and a sparse BM25 vector per passage; one `query_points` prefetches 30 of each (exact search) and fuses them with `Rrf(k=61)`; ties sorted by key. `Collection`: local Docker or Qdrant Cloud | Qdrant ranks from 0, so `k=61` scores as our `1/(60 + rank)`. Qdrant's order of tied scores changes from call to call |
+| `src/actwise/retrieval/bm25.py` | `vocabulary`, `document_vectors()` (BM25 term weights), `query_vector()` (term counts) | Qdrant's IDF modifier multiplies in the same IDF as `BM25` |
+| `src/actwise/retrieval/hybrid.py` | `Fusion` protocol, `LocalFusion` (stage 1 in process, as before), `FallbackFusion` (logged); `HybridRetriever(embedder, fusion, passages, ...)` embeds the query once and keeps binding first and the reranker | Stage 1 in Qdrant or in process, stage 2 unchanged; a fallback doesn't embed twice |
+| `src/actwise/retrieval/stores.py` | `QdrantStore` and `FallbackStore` removed | Replaced by `QdrantHybrid` and `FallbackFusion` |
+| `src/actwise/retrieval/systems.py` | Rows E′ `hybrid-binding-qdrant` (local Qdrant) and J′ `hybrid-binding-int8-qdrant` (Qdrant Cloud); `SERVED` is E′ | The API and the classifier search Qdrant |
+| `src/actwise/retrieval/index.py`, `Makefile`, `.env.example` | `make index` and `make index-cloud` recreate the hybrid collections; `QDRANT_LOCAL_URL` for Docker, `QDRANT_URL` for the cloud | The two profiles use two Qdrants |
+| `evals/run_eval.py` | The two-pass rerank reads `hybrid.fusion` and `hybrid.passages` | |
+| `evals/reports/hybrid-binding-int8-qdrant-dev.*`, `docs/ablations.md`, `docs/decisions/015-qdrant-hybrid.md` | J′ on dev; rows E′ and J′; the decision | |
+
+**Results (J′, dev):** Recall@5 0.961, and the same passages and RRF scores as J in 75 of 76 queries; MRR@10 0.809 against 0.810, from the order of ties; 58 ms per query against 15. E′ waits for disk space (Docker and BGE-M3). With Qdrant unreachable, J′ logs the failure and returns J's top 5.
+
+---
+
 ## 2026-11-16: Step 11, integrations: Slack, MCP, a Sheets register
 
 **Goal:** connect ActWise to Slack, to MCP clients and to a Google Sheets register, each as a thin client of the HTTP API (decision 014).

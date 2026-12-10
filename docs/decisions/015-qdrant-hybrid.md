@@ -1,0 +1,36 @@
+# 015: Stage 1 of the hybrid search runs in Qdrant, in process when Qdrant fails
+
+- **Options:**
+  - **Where stage 1 runs** (dense search, BM25, RRF): in process (NumPy, our BM25, our RRF), as since step 4; dense only in Qdrant; or the whole of stage 1 in Qdrant.
+  - **The sparse side:** Qdrant's own BM25 (its tokenizer), or our tokenizer's term weights with Qdrant's IDF.
+  - **When Qdrant fails:** an error, or the in-process stage 1 over the same cached vectors.
+- **Measured (J′ on dev, 76 questions, Qdrant Cloud):**
+  - **The same results as J,** stage 1 in process. Over 76 queries, Qdrant returns the same keys with the same RRF scores, to 3e-9. Lists differ only in the order of tied scores, and in one query a BM25 tie at rank 30, the last BM25 hit kept.
+  - **Recall@1, 5, 10 and 20 are equal** (0.697, 0.961, 0.961, 0.987). MRR@10 is 0.8086 against 0.8096, and nDCG@10 0.8454 against 0.8468: 74 of 76 questions rank their first gold article in the same place.
+  - **58 to 70 ms per query against 15:** a round trip to the cluster.
+  - **Qdrant orders tied scores differently from call to call.** Two identical queries came back in a different order in 76 of 76 cases.
+  - **E′ (BGE-M3, local Qdrant) is not measured yet:** with the disk full, Docker and BGE-M3 can't run on this laptop.
+- **Chosen:**
+  - **The whole of stage 1 in Qdrant** (`retrieval/qdrant_hybrid.py`). One collection per embedder holds, for each passage:
+    - its dense vector `dense` (cosine);
+    - its BM25 term weights `bm25` (sparse, `Modifier.IDF`).
+  - **One `query_points` call** prefetches 30 hits from each, by exact search, and fuses them with `Rrf(k=61)`. Qdrant ranks from 0, so this scores as our `1/(60 + rank)`.
+  - **Our tokenizer and term weights, with Qdrant's IDF:** `ln(1 + (N − n + 0.5)/(n + 0.5))`, the same formula as `BM25`.
+  - **Ties sorted by storage key,** so the same query always gets the same list. In process, ties keep their first appearance, dense first.
+  - **`FallbackFusion`:** each failure is logged, and stage 1 runs in process.
+  - **Where each collection lives:**
+    - `actwise_bge_m3_hybrid` (E′, served by the API) in the local Docker Qdrant;
+    - `actwise_ft_int8_hybrid` (J′, the cloud profile) in Qdrant Cloud.
+  - **The query is embedded once,** in `HybridRetriever`, and its vector goes to whichever stage 1 runs.
+  - **Stage 2 stays in Python:** binding text first, then the reranker.
+- **Why:**
+  - **Qdrant was the planned search engine** (steps 4, 9 and 13), but until now it only received uploads, and every search ran in NumPy.
+  - **Our tokenizer** keeps accent folding and elision splitting, and the exact parity with `BM25` that the tests check.
+  - **Qdrant's IDF** is computed from the collection itself, so re-indexing is the only step: no term statistics to upload.
+  - **Exact search** costs little at 3,799 passages, and approximate HNSW would break parity with NumPy.
+  - **Sorting by key** is the only tie rule Qdrant's fused list allows: it doesn't say which retriever found what.
+  - **The fallback** keeps answers coming when Qdrant is down (step 14 drill). Only the order inside ties can change.
+- **Revisit if:**
+  - **The corpus grows past a few tens of thousands of passages:** switch from exact to HNSW search and measure the loss.
+  - **A query filter is needed** (by law or language): add keyword payload indexes, which Qdrant Cloud needs to filter.
+  - **Tie order matters:** use the same rule in process, then run the in-process systems again.
