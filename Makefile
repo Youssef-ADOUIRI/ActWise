@@ -23,7 +23,8 @@ ingest:
 splits:
 	uv run python -m actwise.evaluation.splits
 
-# Needs Qdrant: docker compose up -d qdrant. Vectors come from the embedding cache.
+# BGE-M3 and BM25 into the local Qdrant: docker compose up -d qdrant first (decision 015).
+# Vectors come from the embedding cache.
 index:
 	uv run --extra local python -m actwise.retrieval.index
 
