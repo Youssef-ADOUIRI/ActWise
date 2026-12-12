@@ -32,7 +32,7 @@
 | P5  | Versioned prompts, A/B on dev, LLM judge calibrated with Cohen's kappa                          | M3        |
 | P6  | Embedder fine-tune (MiniLM) followed by int8 ONNX, served without PyTorch                       | M5        |
 | P7  | Framework comparison: LlamaIndex and LangGraph against hand-written code                        | M5        |
-| P8  | Observability: Langfuse traces, JSON logs, cost per query                                       | M6        |
+| P8  | Observability: LangSmith traces, JSON logs, cost per query                                      | M6        |
 | P9  | Cloud Run + Secret Manager + keyless GitHub Actions deploy with a candidate-revision smoke test | M7        |
 | P10 | Hardening: OWASP-mapped safety suite, load test, failure drills, model card                     | M8        |
 
@@ -99,7 +99,7 @@ Status key: ⬜ not started · 🟨 in progress · ✅ done (exit criteria met a
 
 ### M6 Integrations and observability
 
-**Delivers:** the Slack slash command, the MCP server, the Sheets register, the upload demo, Langfuse traces, JSON logs and cost per query.
+**Delivers:** the Slack slash command, the MCP server, the Sheets register, the upload demo, LangSmith traces, JSON logs and cost per query.
 **Exit criteria:** a screen capture of each integration, plus a trace screenshot in `docs/`.
 
 ### M7 Production on Cloud Run
@@ -126,7 +126,7 @@ I reviewed the guide's snippets as a senior engineer. The issues below are real 
 
 | #   | Where                                            | Problem                                                                                                                                                                                                                                                 | Fix                                                                                                                                                                                        |
 | --- | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| R1  | `HybridRetriever.chunks`, `QdrantStore.point_id` | Chunk IDs are **language-free on purpose**, so EN and FR chunks share an ID. Keying `chunks` by `id` makes FR overwrite EN, and `uuid5(chunk_id)` makes the FR Qdrant upsert overwrite the EN point. Half the corpus would disappear without any error. | Use a storage key `f"{id}@{lang}"` for the dict, the NumPy index, Qdrant points and BM25 docs. Keep the language-free `id` for citations and metrics. Optionally filter by query language. |
+| R1  | `HybridRetriever.chunks`, `qdrant_hybrid.point_id` | Chunk IDs are **language-free on purpose**, so EN and FR chunks share an ID. Keying `chunks` by `id` makes FR overwrite EN, and `uuid5(chunk_id)` makes the FR Qdrant upsert overwrite the EN point. Half the corpus would disappear without any error. | Use a storage key `f"{id}@{lang}"` for the dict, the NumPy index, Qdrant points and BM25 docs. Keep the language-free `id` for citations and metrics. Optionally filter by query language. |
 | R2  | `RagPipeline.ask`                                | `text.replace(bad, "")` also removes substrings of valid IDs: an invented `AIA-Art6` damages a valid `[AIA-Art6-2]`.                                                                                                                                    | Remove only the exact bracketed token, with a regex on `\[...\]` groups.                                                                                                                   |
 | R3  | `RagPipeline.ask`                                | `text == "NOT_COVERED"` misses `NOT_COVERED.`, `**NOT_COVERED**` and similar variants.                                                                                                                                                                  | Normalise first (strip punctuation and markdown), then check the start of the text.                                                                                                        |
 | R4  | `CachedLLM._key`                                 | The cache key leaves out the **model names** and `max_tokens`. If `GEMINI_MODEL` changes, the cache returns stale answers and the evals look valid when they aren't.                                                                                    | Add the model IDs of the whole chain and `max_tokens` to the key.                                                                                                                          |

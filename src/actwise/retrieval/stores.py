@@ -1,14 +1,15 @@
-"""Vector stores behind one `search()`: NumPy (exact, in process), Qdrant, and a fallback pair."""
+"""Vector stores behind one `search()`: NumPy, exact and in process.
+
+Qdrant runs the whole of stage 1 instead (qdrant_hybrid.py, decision 015).
+"""
 
 from __future__ import annotations
 
-import logging
-import uuid
-from typing import Any, Protocol
+import json
+from pathlib import Path
+from typing import Protocol
 
 import numpy as np
-
-log = logging.getLogger(__name__)
 
 Where = dict[str, str]  # payload field -> required value, such as {"law": "gdpr"}
 
@@ -42,67 +43,14 @@ class NumpyStore:
             rows = [i for i in rows if all(self.payloads[i][f] == v for f, v in where.items())]
         return [(self.payloads[i]["key"], float(scores[i])) for i in rows[:k]]
 
-
-class QdrantStore:
-    """Vectors in a Qdrant collection, with the same `search()` as `NumpyStore`."""
-
-    def __init__(self, client: Any, collection: str):
-        """Use `client` (a local or remote `QdrantClient`) and one collection per embedder."""
-        self.client, self.collection = client, collection
-
-    @staticmethod
-    def point_id(key: str) -> str:
-        """UUID from the storage key: re-indexing overwrites, and FR never overwrites EN (R1)."""
-        return str(uuid.uuid5(uuid.NAMESPACE_URL, key))
-
-    def index(
-        self, payloads: list[dict[str, str]], vectors: np.ndarray, batch_size: int = 256
-    ) -> None:
-        """Create the collection if needed, then upsert one point per vector."""
-        from qdrant_client.models import Distance, PointStruct, VectorParams
-
-        if not self.client.collection_exists(self.collection):
-            config = VectorParams(size=vectors.shape[1], distance=Distance.COSINE)
-            self.client.create_collection(self.collection, vectors_config=config)
-        points = [
-            PointStruct(id=self.point_id(p["key"]), vector=v.tolist(), payload=p)
-            for p, v in zip(payloads, vectors, strict=True)
-        ]
-        for start in range(0, len(points), batch_size):
-            self.client.upsert(self.collection, points=points[start : start + batch_size])
-
-    def search(
-        self, vector: np.ndarray, k: int, where: Where | None = None
-    ) -> list[tuple[str, float]]:
-        """The `k` closest points whose payload matches `where`, as (key, score)."""
-        from qdrant_client.models import FieldCondition, Filter, MatchValue
-
-        must: list[Any] = [
-            FieldCondition(key=f, match=MatchValue(value=v)) for f, v in (where or {}).items()
-        ]
-        result = self.client.query_points(
-            self.collection,
-            query=vector.tolist(),
-            limit=k,
-            query_filter=Filter(must=must) if must else None,
-            with_payload=True,
+    def save(self, path: Path) -> None:
+        """Write vectors and payloads to one .npz file, so an image needn't embed the corpus."""
+        np.savez_compressed(
+            path, vectors=self.vectors, payloads=np.array(json.dumps(self.payloads))
         )
-        return [(point.payload["key"], point.score) for point in result.points]
 
-
-class FallbackStore:
-    """The primary store, or the fallback when the primary fails; each failure is logged."""
-
-    def __init__(self, primary: Store, fallback: Store):
-        """Usually Qdrant first, then an in-process `NumpyStore` with the same vectors."""
-        self.primary, self.fallback = primary, fallback
-
-    def search(
-        self, vector: np.ndarray, k: int, where: Where | None = None
-    ) -> list[tuple[str, float]]:
-        """Ask the primary; on any error, log it and ask the fallback."""
-        try:
-            return self.primary.search(vector, k, where)
-        except Exception as exc:  # network and client errors differ per client
-            log.warning("primary store failed, using the fallback: %r", exc)
-            return self.fallback.search(vector, k, where)
+    @classmethod
+    def load(cls, path: Path) -> NumpyStore:
+        """The store `save()` wrote; no pickle is involved."""
+        with np.load(path) as data:
+            return cls(json.loads(str(data["payloads"])), data["vectors"])
