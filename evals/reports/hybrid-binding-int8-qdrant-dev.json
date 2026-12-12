@@ -1,7 +1,7 @@
 {
   "name": "hybrid-binding-int8-qdrant-dev",
-  "created": "2026-12-10T14:13:14+00:00",
-  "git_commit": "5383a15",
+  "created": "2026-12-12T00:07:01+00:00",
+  "git_commit": "b18226c",
   "split": "dev",
   "system": {
     "name": "hybrid-binding-int8-qdrant",
@@ -46,9 +46,9 @@
     "recall@5": 0.9605,
     "recall@10": 0.9605,
     "recall@20": 0.9868,
-    "mrr@10": 0.8086,
-    "ndcg@10": 0.8454,
-    "ms_per_query": 58.0
+    "mrr@10": 0.8096,
+    "ndcg@10": 0.8468,
+    "ms_per_query": 56.5
   },
   "ci95": {
     "recall@5": [
@@ -56,8 +56,8 @@
       1.0
     ],
     "mrr@10": [
-      0.7333,
-      0.8754
+      0.7344,
+      0.8761
     ]
   },
   "by_lang": {
@@ -76,8 +76,8 @@
       "recall@5": 0.9667,
       "recall@10": 0.9667,
       "recall@20": 0.9667,
-      "mrr@10": 0.7928,
-      "ndcg@10": 0.8316
+      "mrr@10": 0.7956,
+      "ndcg@10": 0.8354
     }
   },
   "by_type": {
@@ -88,7 +88,7 @@
       "recall@10": 1.0,
       "recall@20": 1.0,
       "mrr@10": 0.75,
-      "ndcg@10": 0.7641
+      "ndcg@10": 0.7853
     },
     "definition": {
       "n": 1,
@@ -105,8 +105,8 @@
       "recall@5": 1.0,
       "recall@10": 1.0,
       "recall@20": 1.0,
-      "mrr@10": 0.8504,
-      "ndcg@10": 0.8876
+      "mrr@10": 0.8526,
+      "ndcg@10": 0.8894
     },
     "obligation": {
       "n": 34,
@@ -126,7 +126,7 @@
       "recall@10": 1.0,
       "recall@20": 1.0,
       "mrr@10": 0.7458,
-      "ndcg@10": 0.8057
+      "ndcg@10": 0.8078
     },
     "hard": {
       "n": 5,
@@ -143,8 +143,8 @@
       "recall@5": 1.0,
       "recall@10": 1.0,
       "recall@20": 1.0,
-      "mrr@10": 0.8889,
-      "ndcg@10": 0.9166
+      "mrr@10": 0.8905,
+      "ndcg@10": 0.918
     }
   },
   "per_question": [
@@ -164,8 +164,8 @@
         "AIA-AnnexIII",
         "AIA-Art26",
         "AIA-Art61",
-        "AIA-Art60",
         "GDPR-Art11",
+        "AIA-Art60",
         "AIA-Art27",
         "AIA-Art3"
       ],
@@ -194,8 +194,8 @@
         "AIA-AnnexIV",
         "AIA-Art23",
         "AIA-Art22",
-        "AIA-Art24",
-        "AIA-Art3"
+        "AIA-Art3",
+        "AIA-Art24"
       ],
       "recall@1": 0.0,
       "recall@5": 1.0,
@@ -248,8 +248,8 @@
         "AIA-AnnexV",
         "AIA-Art29",
         "AIA-Art45",
-        "AIA-AnnexVII",
         "GDPR-Art43",
+        "AIA-AnnexVII",
         "AIA-Art31",
         "GDPR-Art42"
       ],
@@ -278,8 +278,8 @@
         "AIA-Art44",
         "AIA-Art29",
         "GDPR-Art4",
-        "AIA-AnnexVII",
         "AIA-Art83",
+        "AIA-AnnexVII",
         "AIA-Art28"
       ],
       "recall@1": 0.5,
@@ -306,8 +306,8 @@
         "AIA-AnnexIII",
         "AIA-Art14",
         "AIA-Art27",
-        "AIA-Art16",
         "AIA-Art5",
+        "AIA-Art16",
         "AIA-Art82"
       ],
       "recall@1": 1.0,
@@ -392,7 +392,7 @@
         "AIA-Art24",
         "AIA-Art15",
         "AIA-Art42",
-        "AIA-Art25"
+        "AIA-Art41"
       ],
       "recall@1": 0.0,
       "recall@5": 1.0,
@@ -414,8 +414,8 @@
         "GDPR-Art3",
         "AIA-Art71",
         "GDPR-Art4",
-        "AIA-Art2",
         "AIA-Art3",
+        "AIA-Art2",
         "AIA-AnnexV",
         "GDPR-Art2",
         "GDPR-Art64",
@@ -555,12 +555,12 @@
         "GDPR-Art62",
         "GDPR-Art66",
         "GDPR-Art70",
-        "GDPR-Art50",
         "GDPR-Art52",
-        "AIA-Art5",
+        "GDPR-Art50",
         "GDPR-Art61",
-        "GDPR-Art45",
-        "GDPR-Art69"
+        "AIA-Art5",
+        "GDPR-Art69",
+        "GDPR-Art45"
       ],
       "recall@1": 0.0,
       "recall@5": 1.0,
@@ -695,8 +695,8 @@
       "top_articles": [
         "GDPR-Art80",
         "AIA-AnnexVII",
-        "AIA-Art11",
         "AIA-Art77",
+        "AIA-Art11",
         "AIA-Art7",
         "AIA-Art82",
         "AIA-Art91",
@@ -709,7 +709,7 @@
       "recall@10": 1.0,
       "recall@20": 1.0,
       "mrr@10": 1.0,
-      "ndcg@10": 0.8772153153380493
+      "ndcg@10": 0.9197207891481876
     },
     {
       "id": "q051",
@@ -725,8 +725,8 @@
         "AIA-Art95",
         "AIA-AnnexIII",
         "AIA-Art74",
-        "AIA-Art26",
         "AIA-Art9",
+        "AIA-Art26",
         "AIA-Art55",
         "AIA-Art13",
         "AIA-Art25",
@@ -758,7 +758,7 @@
         "GDPR-Art49",
         "GDPR-Art35",
         "GDPR-Art9",
-        "GDPR-Art15"
+        "GDPR-Art18"
       ],
       "recall@1": 1.0,
       "recall@5": 1.0,
@@ -892,13 +892,13 @@
         "AIA-Art77",
         "AIA-Art52",
         "GDPR-Art51",
-        "AIA-Art2",
         "AIA-Art5",
+        "AIA-Art2",
         "AIA-Art99",
         "AIA-AnnexIII",
         "GDPR-Art57",
-        "AIA-Art79",
-        "GDPR-Art90"
+        "GDPR-Art90",
+        "AIA-Art79"
       ],
       "recall@1": 1.0,
       "recall@5": 1.0,
@@ -981,8 +981,8 @@
         "GDPR-Art56",
         "GDPR-Art57",
         "GDPR-Art61",
-        "GDPR-Art15",
-        "GDPR-Art60"
+        "GDPR-Art60",
+        "GDPR-Art15"
       ],
       "recall@1": 1.0,
       "recall@5": 1.0,
@@ -1007,8 +1007,8 @@
         "AIA-Art38",
         "GDPR-Art97",
         "AIA-Art33",
-        "AIA-Art11",
         "AIA-Art30",
+        "AIA-Art11",
         "AIA-Art112",
         "AIA-Art31"
       ],
@@ -1034,8 +1034,8 @@
         "AIA-Art22",
         "GDPR-Art41",
         "GDPR-Art53",
-        "AIA-Art45",
         "GDPR-Art54",
+        "AIA-Art45",
         "AIA-Art30",
         "AIA-AnnexVII",
         "AIA-Art29"
@@ -1064,8 +1064,8 @@
         "GDPR-Art29",
         "GDPR-Art4",
         "GDPR-Art79",
-        "GDPR-Art17",
         "GDPR-Art32",
+        "GDPR-Art17",
         "GDPR-Art86"
       ],
       "recall@1": 1.0,
@@ -1318,7 +1318,7 @@
         "AIA-Art69",
         "GDPR-Art57",
         "GDPR-Art55",
-        "AIA-Art66"
+        "GDPR-Art3"
       ],
       "recall@1": 1.0,
       "recall@5": 1.0,
@@ -1335,12 +1335,12 @@
       "gold": [
         "GDPR-Art22"
       ],
-      "first_hit_rank": 4,
+      "first_hit_rank": 3,
       "top_articles": [
         "AIA-Art86",
         "AIA-Art2",
-        "AIA-Art76",
         "GDPR-Art22",
+        "AIA-Art76",
         "AIA-Art5",
         "AIA-Art36",
         "AIA-Art25",
@@ -1352,8 +1352,8 @@
       "recall@5": 1.0,
       "recall@10": 1.0,
       "recall@20": 1.0,
-      "mrr@10": 0.25,
-      "ndcg@10": 0.43067655807339306
+      "mrr@10": 0.3333333333333333,
+      "ndcg@10": 0.5
     },
     {
       "id": "q074",
@@ -1427,8 +1427,8 @@
         "AIA-Art66",
         "AIA-Art95",
         "GDPR-Art57",
-        "AIA-Art53",
         "GDPR-Art41",
+        "AIA-Art53",
         "AIA-Art55",
         "AIA-Art89"
       ],
@@ -1455,8 +1455,8 @@
         "AIA-Art7",
         "AIA-AnnexVII",
         "AIA-Art3",
-        "AIA-Art26",
         "AIA-Art75",
+        "AIA-Art26",
         "AIA-Art74",
         "AIA-Art28"
       ],
@@ -1511,8 +1511,8 @@
         "GDPR-Art81",
         "GDPR-Art28",
         "GDPR-Art58",
-        "GDPR-Art27",
         "GDPR-Art55",
+        "GDPR-Art27",
         "GDPR-Art46",
         "GDPR-Art4"
       ],
@@ -1596,8 +1596,8 @@
         "AIA-Art3",
         "GDPR-Art61",
         "AIA-Art65",
-        "AIA-Art69",
         "GDPR-Art97",
+        "AIA-Art69",
         "AIA-Art45"
       ],
       "recall@1": 1.0,
@@ -1621,12 +1621,12 @@
         "GDPR-Art65",
         "AIA-Art31",
         "AIA-Art48",
-        "AIA-Art29",
         "GDPR-Art64",
-        "AIA-Art36",
+        "AIA-Art29",
         "GDPR-Art55",
-        "AIA-Art100",
-        "AIA-Art3"
+        "AIA-Art36",
+        "AIA-Art3",
+        "AIA-Art100"
       ],
       "recall@1": 1.0,
       "recall@5": 1.0,
@@ -1706,8 +1706,8 @@
         "AIA-Art17",
         "AIA-Art35",
         "AIA-Art38",
-        "AIA-Art45",
         "AIA-Art8",
+        "AIA-Art45",
         "AIA-Art3",
         "AIA-Art74",
         "AIA-Art58"
@@ -1764,8 +1764,8 @@
         "AIA-Art37",
         "AIA-Art44",
         "AIA-Art11",
-        "GDPR-Art47",
         "GDPR-Art70",
+        "GDPR-Art47",
         "AIA-Art99"
       ],
       "recall@1": 1.0,
@@ -1793,8 +1793,8 @@
         "GDPR-Art5",
         "GDPR-Art88",
         "GDPR-Art83",
-        "AIA-Art53",
-        "GDPR-Art47"
+        "GDPR-Art47",
+        "AIA-Art53"
       ],
       "recall@1": 1.0,
       "recall@5": 1.0,
@@ -1820,8 +1820,8 @@
         "AIA-Art5",
         "AIA-Art25",
         "AIA-Art20",
-        "AIA-Art16",
         "AIA-Art71",
+        "AIA-Art16",
         "AIA-Art11"
       ],
       "recall@1": 1.0,
@@ -1933,8 +1933,8 @@
         "GDPR-Art20",
         "GDPR-Art18",
         "GDPR-Art35",
-        "GDPR-Art13",
-        "GDPR-Art68"
+        "GDPR-Art68",
+        "GDPR-Art13"
       ],
       "recall@1": 1.0,
       "recall@5": 1.0,
@@ -1988,8 +1988,8 @@
         "GDPR-Art42",
         "GDPR-Art35",
         "GDPR-Art28",
-        "AIA-Art36",
         "GDPR-Art59",
+        "AIA-Art36",
         "GDPR-Art36"
       ],
       "recall@1": 1.0,
@@ -2015,8 +2015,8 @@
         "AIA-Art78",
         "AIA-Art74",
         "AIA-Art21",
-        "GDPR-Art57",
         "GDPR-Art86",
+        "GDPR-Art57",
         "AIA-Art58",
         "AIA-Art57"
       ],
@@ -2098,8 +2098,8 @@
         "AIA-Art90",
         "AIA-Art98",
         "GDPR-Art70",
-        "AIA-Art72",
         "GDPR-Art93",
+        "AIA-Art72",
         "AIA-Art91",
         "AIA-Art92",
         "GDPR-Art75"
@@ -2127,10 +2127,10 @@
         "AIA-Art79",
         "AIA-Art81",
         "GDPR-Art41",
-        "GDPR-Art28",
         "GDPR-Art61",
+        "GDPR-Art28",
         "AIA-Art24",
-        "AIA-Art82"
+        "AIA-Art83"
       ],
       "recall@1": 1.0,
       "recall@5": 1.0,
@@ -2147,16 +2147,16 @@
       "gold": [
         "GDPR-Art3"
       ],
-      "first_hit_rank": 13,
+      "first_hit_rank": 12,
       "top_articles": [
         "GDPR-Art93",
         "AIA-Art2",
         "AIA-Art49",
         "AIA-AnnexX",
-        "AIA-AnnexI",
         "AIA-AnnexIII",
-        "AIA-Art25",
+        "AIA-AnnexI",
         "AIA-Art26",
+        "AIA-Art25",
         "GDPR-Art4",
         "GDPR-Art91"
       ],
@@ -2186,7 +2186,7 @@
         "AIA-Art3",
         "GDPR-Art48",
         "AIA-Art91",
-        "AIA-Art52"
+        "GDPR-Art17"
       ],
       "recall@1": 0.0,
       "recall@5": 0.0,
@@ -2240,8 +2240,8 @@
         "AIA-Art16",
         "AIA-Art14",
         "AIA-Art6",
-        "AIA-Art20",
         "AIA-Art60",
+        "AIA-Art20",
         "AIA-Art22"
       ],
       "recall@1": 1.0,

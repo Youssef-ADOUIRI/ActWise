@@ -267,12 +267,12 @@ Tick a box only when the work is **committed**. Commit after every step.
 
 - [x] `[test]` `test_sparse_vectors_add_up_to_the_bm25_score`
 - [x] `[test]` `test_bm25_in_qdrant_scores_as_bm25`, `test_stage_one_in_qdrant_matches_in_process` (Qdrant in process in CI, plus the Docker server when it runs)
-- [x] `[test]` `test_ties_come_back_sorted_by_key`, `test_fusion_falls_back_when_qdrant_fails`
-- [x] `retrieval/qdrant_hybrid.py`: dense + BM25 (our weights, Qdrant's IDF) + RRF in one `query_points`; `LocalFusion` and `FallbackFusion` in `retrieval/hybrid.py`; `QdrantStore` and `FallbackStore` removed
-- [x] `make index-cloud` → `actwise_ft_int8_hybrid`; J′ on dev: same Recall@5 as J, ties aside the same lists, 58 ms/query
+- [x] `[test]` `test_ties_come_back_in_dense_order`, `test_fusion_falls_back_when_qdrant_fails`
+- [x] `retrieval/qdrant_hybrid.py`: dense + BM25 (our weights, Qdrant's IDF) + RRF in one `query_batch_points`, ties in dense order; `LocalFusion` and `FallbackFusion` in `retrieval/hybrid.py`; `QdrantStore` and `FallbackStore` removed
+- [x] `make index-cloud` → `actwise_ft_int8_hybrid`; J′ on dev equals J, 56 ms/query against 15
 - [x] The API serves E′ (`hybrid-binding-qdrant`), in process when Qdrant is down
-- [ ] Free disk space, start Docker, `docker compose up -d qdrant`, `make index` → `actwise_bge_m3_hybrid`; E′ on dev against E
-- [ ] `make serve` with Qdrant up, then down (the fallback is logged)
+- [x] `docker compose up -d qdrant` (named volume), `make index` → `actwise_bge_m3_hybrid`; E′ on dev equals E
+- [x] `make serve` with Qdrant up, then down: the same top 3, the fallback logged, `/ask` answers; one search waited 4.5 s for the stopped Qdrant (circuit breaker: step 14)
 - [ ] Delete the old dense-only collections `actwise_bge_m3` and `actwise_ft_int8`
 
 ### Step 12: Observability

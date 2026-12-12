@@ -8,16 +8,16 @@ J′: as J, stage 1 in Qdrant Cloud (in process if it fails). Split `dev`, 76 sc
 | **Recall@5** | **0.961** [0.91, 1.00] |
 | Recall@10 | 0.961 |
 | Recall@20 | 0.987 |
-| MRR@10 | 0.809 [0.73, 0.88] |
-| nDCG@10 | 0.845 |
-| ms / query | 58 |
+| MRR@10 | 0.810 [0.73, 0.88] |
+| nDCG@10 | 0.847 |
+| ms / query | 56 |
 
 ## By language
 
 | | n | Recall@5 | MRR@10 |
 |---|---|---|---|
 | en | 46 | 0.957 | 0.819 |
-| fr | 30 | 0.967 | 0.793 |
+| fr | 30 | 0.967 | 0.796 |
 
 ## By question type
 
@@ -25,7 +25,7 @@ J′: as J, stage 1 in Qdrant Cloud (in process if it fails). Split `dev`, 76 sc
 |---|---|---|---|
 | cross_law | 2 | 1.000 | 0.750 |
 | definition | 1 | 1.000 | 0.500 |
-| lookup | 39 | 1.000 | 0.850 |
+| lookup | 39 | 1.000 | 0.853 |
 | obligation | 34 | 0.912 | 0.773 |
 
 ## By source (hand-written or synthetic)
@@ -34,7 +34,7 @@ J′: as J, stage 1 in Qdrant Cloud (in process if it fails). Split `dev`, 76 sc
 |---|---|---|---|
 | hand | 20 | 1.000 | 0.746 |
 | hard | 5 | 0.400 | 0.240 |
-| synthetic | 51 | 1.000 | 0.889 |
+| synthetic | 51 | 1.000 | 0.890 |
 
 ## Questions whose gold article is not ranked first
 
@@ -53,12 +53,12 @@ J′: as J, stage 1 in Qdrant Cloud (in process if it fails). Split `dev`, 76 sc
 | q002 (fr) | AIA-AnnexV | 3 | AIA-Art47, AIA-AnnexVIII, AIA-AnnexV |
 | q015 (en) | GDPR-Art66 | 3 | AIA-Art79, GDPR-Art62, GDPR-Art66 |
 | q058 (en) | GDPR-Art49 | 3 | GDPR-Art44, GDPR-Art45, GDPR-Art49 |
+| q073 (fr) | GDPR-Art22 | 3 | AIA-Art86, AIA-Art2, GDPR-Art22 |
 | q014 (en) | GDPR-Art49 | 4 | GDPR-Art45, GDPR-Art46, GDPR-Art48 |
 | q059 (fr) | GDPR-Art80 | 4 | GDPR-Art77, GDPR-Art12, GDPR-Art78 |
 | q070 (fr) | AIA-Art49 | 4 | AIA-AnnexVIII, AIA-AnnexIII, AIA-Art78 |
-| q073 (fr) | GDPR-Art22 | 4 | AIA-Art86, AIA-Art2, AIA-Art76 |
 | q098 (en) | GDPR-Art49 | 4 | GDPR-Art45, GDPR-Art46, GDPR-Art44 |
 | h019 (fr) | GDPR-Art82 | 5 | GDPR-Art4, GDPR-Art32, GDPR-Art12 |
+| h015 (en) | GDPR-Art3 | 12 | GDPR-Art93, AIA-Art2, AIA-Art49 |
 | h017 (en) | AIA-Art83 | 12 | AIA-Art48, AIA-Art3, AIA-Art24 |
-| h015 (en) | GDPR-Art3 | 13 | GDPR-Art93, AIA-Art2, AIA-Art49 |
 | h016 (fr) | GDPR-Art22 | none | AIA-Art26, GDPR-Art12, AIA-Art2 |
