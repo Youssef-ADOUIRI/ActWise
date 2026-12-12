@@ -109,7 +109,12 @@ class QdrantHybrid:
         return sparse_vector(self.bm25.query_vector(query))
 
     def fused(self, query: str, vector: np.ndarray) -> Fused:
-        """The best `k_each` of each vector, fused with RRF by Qdrant."""
+        """The best `k_each` of each vector, fused with RRF by Qdrant, in one round trip.
+
+        Qdrant orders tied scores differently from call to call. In process, `rrf` keeps
+        ties in dense order, then the passages BM25 alone found (two of those never tie),
+        so the same call also returns the dense ranking, to sort ties the same way.
+        """
         from qdrant_client import models
 
         exact = models.SearchParams(exact=True)  # as NumPy: no approximate HNSW
@@ -117,13 +122,20 @@ class QdrantHybrid:
         prefetch = [models.Prefetch(query=dense, using=DENSE, limit=self.k_each, params=exact)]
         if (sparse := self.sparse(query)).indices:  # no known term: BM25 finds nothing
             prefetch.append(models.Prefetch(query=sparse, using=SPARSE, limit=self.k_each))
-        result = self.client.query_points(
+        fused, ranking = self.client.query_batch_points(
             self.collection,
-            prefetch=prefetch,
-            query=models.RrfQuery(rrf=models.Rrf(k=self.rrf_k + 1)),  # Qdrant ranks from 0
-            limit=2 * self.k_each,
-            with_payload=["key"],
+            requests=[
+                models.QueryRequest(
+                    prefetch=prefetch,
+                    query=models.RrfQuery(rrf=models.Rrf(k=self.rrf_k + 1)),  # ranks from 0
+                    limit=2 * self.k_each,
+                    with_payload=["key"],
+                ),
+                models.QueryRequest(
+                    query=dense, using=DENSE, limit=self.k_each, params=exact, with_payload=["key"]
+                ),
+            ],
         )
-        fused = [(point.payload["key"], point.score) for point in result.points]
-        # Qdrant orders tied scores differently from call to call: by key, a query is stable
-        return sorted(fused, key=lambda item: (-item[1], item[0]))
+        rank = {point.payload["key"]: i for i, point in enumerate(ranking.points)}
+        scored = [(point.payload["key"], point.score) for point in fused.points]
+        return sorted(scored, key=lambda item: (-item[1], rank.get(item[0], self.k_each)))

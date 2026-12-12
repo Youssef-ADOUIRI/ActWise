@@ -69,38 +69,44 @@ def test_bm25_in_qdrant_scores_as_bm25(stage1):
     assert qdrant.client.count(qdrant.collection).count == len(PASSAGES)
 
 
-@pytest.mark.parametrize("query", [*QUERIES, "quantum blockchain"])
+@pytest.mark.parametrize("query", [*QUERIES, "erasure", "prohibited", "quantum blockchain"])
 def test_stage_one_in_qdrant_matches_in_process(stage1, query):
-    """Same keys, same RRF scores; a query with no known term is fused from dense alone.
-
-    Qdrant orders tied scores differently from call to call, so ties are sorted by key.
+    """Same keys, same RRF scores, same order: "erasure" and "prohibited" tie a dense-only
+    passage with a BM25-only one. A query with no known term is fused from dense alone.
     """
     qdrant, local = stage1
     vector = RandomEmbedder().encode([query], kind="query")[0]
 
-    fused = qdrant.fused(query, vector)
+    fused, expected = qdrant.fused(query, vector), local.fused(query, vector)
 
-    assert dict(fused) == pytest.approx(dict(local.fused(query, vector)))
-    assert fused == sorted(fused, key=lambda item: (-item[1], item[0]))
+    assert [key for key, _ in fused] == [key for key, _ in expected]
+    assert dict(fused) == pytest.approx(dict(expected))
+
+
+def points(*keys, score=0.5):
+    """A Qdrant response holding `keys`, in that order, all with `score`."""
+    return SimpleNamespace(
+        points=[
+            qdrant_client.models.ScoredPoint(id=i, version=0, score=score, payload={"key": key})
+            for i, key in enumerate(keys)
+        ]
+    )
 
 
 class TiedQdrant:
-    """A server that returns two tied points, the later key first."""
+    """A server that returns three tied points in no useful order."""
 
-    def query_points(self, *args, **kwargs):
-        """Equal scores, keys out of order."""
-        points = [
-            qdrant_client.models.ScoredPoint(id=i, version=0, score=0.5, payload={"key": key})
-            for i, key in enumerate(["b", "a"])
-        ]
-        return SimpleNamespace(points=points)
+    def query_batch_points(self, collection, requests):
+        """The fused points, then the dense ranking: b before a; s is found by BM25 alone."""
+        return [points("s", "a", "b"), points("b", "a", score=0.9)]
 
 
-def test_ties_come_back_sorted_by_key():
-    """The server orders tied scores differently from call to call: sorting makes it stable."""
+def test_ties_come_back_in_dense_order():
+    """The server orders tied scores differently from call to call; in process, ties keep
+    the dense order, then come the BM25-only passages. Qdrant's results are sorted that way."""
     qdrant = QdrantHybrid(TiedQdrant(), "actwise_test", BM25(PASSAGES))
 
-    assert qdrant.fused("risk", np.zeros(16)) == [("a", 0.5), ("b", 0.5)]
+    assert qdrant.fused("risk", np.zeros(16)) == [("b", 0.5), ("a", 0.5), ("s", 0.5)]
 
 
 def test_point_ids_keep_languages_apart():
