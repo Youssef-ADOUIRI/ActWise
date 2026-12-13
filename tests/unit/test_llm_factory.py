@@ -61,14 +61,14 @@ def test_config_never_holds_a_key():
     env = ENV | {
         "LLM_PROVIDER_ORDER": "anthropic,gemini,groq",
         "ANTHROPIC_API_KEY": "anthropic-secret",
-        "ANTHROPIC_MODEL": "claude-x",
+        "ANTHROPIC_MODEL": "model-x",
     }
 
     config = json.dumps(build_llm(env, SERVING).config)
 
     assert "secret" not in config
     assert models(build_llm(env, SERVING)) == [
-        "claude-x",
+        "model-x",
         "gemini-2.5-flash-lite",
         "openai/gpt-oss-20b",
     ]

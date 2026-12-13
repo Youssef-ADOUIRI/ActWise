@@ -23,3 +23,7 @@ htmlcov/
 models/
 data/processed/index.npz
 out/
+
+# Docs, decisions and eval reports stay local
+docs/
+evals/reports/
