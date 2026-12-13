@@ -12,17 +12,19 @@ no description at all: its run has no inputs and no model calls under it.
 from __future__ import annotations
 
 import functools
+import importlib
 from collections.abc import Callable, Iterator, Mapping
 from contextlib import contextmanager
 from typing import Any, TypeVar
 
 from actwise.generation.guardrails import redact_pii
 
+# Imported by name, so mypy types them the same with the extra installed (locally) or not (CI)
 langsmith: Any
 wrappers: Any
 try:
-    import langsmith
-    from langsmith import wrappers
+    langsmith = importlib.import_module("langsmith")
+    wrappers = importlib.import_module("langsmith.wrappers")
 except ImportError:  # the tracing extra is not installed: every helper is a no-op
     langsmith = wrappers = None
 
