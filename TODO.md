@@ -277,14 +277,14 @@ Tick a box only when the work is **committed**. Commit after every step.
 
 ### Step 12: Observability
 
-- [ ] `[test]` `test_traceable_is_noop_without_langsmith`
-- [ ] `[test]` `test_log_event_is_valid_json`
-- [ ] `observability/tracing.py` (optional LangSmith, off unless `LANGSMITH_TRACING=true`); `@traceable` on `ask` and `classify`
-- [ ] `wrap_openai` inside `OpenAICompatLLM`, `wrap_anthropic` inside `AnthropicLLM`; no inputs sent for `/classify` (`process_inputs`); `redact_pii`
-- [ ] Free tier: 5,000 traces a month, so evals, tests and the step 14 load test run with tracing off
-- [ ] JSON structured logs, one line per request
-- [ ] Cost per query at paid prices → README
-- [ ] Trace screenshot in `docs/`
+- [x] `[test]` `test_traceable_is_noop_without_langsmith`
+- [x] `[test]` `test_log_event_is_valid_json`
+- [x] `observability/tracing.py` (optional LangSmith, `tracing` extra, off unless `LANGSMITH_TRACING=true`); `@traceable` on `ask` and `classify` in `api/app.py`
+- [x] `wrap_openai` and `wrap_anthropic` on the SDK clients (serving profile only); `/classify` sends no inputs and no model call under it (`untraced`); one client redacts every input and output with `redact_pii`
+- [x] Free tier: 5,000 traces a month, so evals, tests and the step 14 load test run with tracing off (only the API's serving profile and `app.py` trace)
+- [x] JSON structured logs, one line per request (`observability/events.py`: route, status, ms, model, tokens of real calls; no question or description). Checked live with `make serve`
+- [ ] Cost per query at paid prices → README (the log line has the tokens; prices to check on the day)
+- [ ] LangSmith account, then a trace screenshot in `docs/` (traces last 14 days)
 
 ---
 

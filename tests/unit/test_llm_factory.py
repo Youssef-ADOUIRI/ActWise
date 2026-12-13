@@ -45,7 +45,8 @@ def test_unknown_provider_fails_loudly():
 
 def test_serving_profile_fails_over_fast():
     """Serving: 2 tries, no throttle, short waits, a budget, fallback; offline: one model (R5)."""
-    serving, offline = build_llm(ENV, SERVING).inner, build_llm(ENV, OFFLINE).inner
+    # cache -> token meter -> fallback chain
+    serving, offline = build_llm(ENV, SERVING).inner.inner, build_llm(ENV, OFFLINE).inner.inner
 
     assert serving.budget == SERVING.budget
     assert [(p.max_tries, p.min_interval, p.max_wait) for p in serving.providers] == [

@@ -1,3 +1,5 @@
+import json
+import logging
 import time
 
 import pytest
@@ -10,6 +12,7 @@ from actwise.generation.rag import RagPipeline
 from actwise.ingest.files import MAX_UNZIPPED
 from actwise.llm.base import LLMResponse
 from actwise.llm.wrappers import LLMUnavailable
+from actwise.observability.events import MeteredLLM
 from actwise.retrieval.passages import Passage, to_hit
 from tests.unit.test_files import zip_bomb
 from tests.unit.toys import ScriptedLLM
@@ -164,3 +167,35 @@ def test_register_outage_ignored():
     )
 
     assert response.status_code == 200 and response.json()["tier"] == "prohibited"
+
+
+def test_each_request_logs_one_json_line(caplog):
+    """Route, status, latency, model and tokens; never the question or the description."""
+    caplog.set_level(logging.INFO, logger="actwise.events")
+    api = client(llm=MeteredLLM(ScriptedLLM(REPLY)), api_key="secret")
+    key = {"X-API-Key": "secret"}
+    question = {"question": "Can my bank at jane@example.com score me?", "lang": "en"}
+
+    api.post("/ask", json=question, headers=key)
+    api.post("/classify", json={"description": DESCRIPTION}, headers=key)
+    api.post("/ask", json=question, headers={"X-API-Key": "wrong"})
+
+    lines = [record.getMessage() for record in caplog.records]
+    asked, classified, refused = (json.loads(line) for line in lines)
+    assert all(question["question"] not in line and DESCRIPTION not in line for line in lines)
+    assert asked["event"] == "request" and asked["ms"] >= 0
+    assert {name: asked[name] for name in ("path", "status", "model", "refused", "citations")} == {
+        "path": "/ask",
+        "status": 200,
+        "model": "gemini-test",
+        "refused": False,
+        "citations": 1,
+    }
+    assert (asked["llm_calls"], asked["input_tokens"], asked["output_tokens"]) == (1, 10, 5)
+    assert asked["sources"] == [HITS[0].key]
+    assert (classified["path"], classified["tier"], classified["steps"]) == (
+        "/classify",
+        "prohibited",
+        2,
+    )
+    assert (refused["status"], refused["llm_calls"]) == (401, 0)

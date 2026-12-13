@@ -10,7 +10,7 @@ from collections.abc import Callable
 from typing import Annotated, Any, Literal, Protocol
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request, UploadFile
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, ConfigDict, Field
 
 from actwise.agent.classifier import ClassificationError, ClassifyOutcome
@@ -19,6 +19,7 @@ from actwise.api.guards import DailyCap
 from actwise.generation.rag import AskResult, Search, sources_of
 from actwise.ingest.files import FileTooLarge, UnsupportedFile, extract_text
 from actwise.llm.wrappers import LLMUnavailable
+from actwise.observability.events import log_event, note, recording
 
 log = logging.getLogger(__name__)
 
@@ -63,9 +64,27 @@ def create_app(
     api_key: str | None = None,
     daily_cap: int = DAILY_CAP,
 ) -> FastAPI:
-    """The API around these pipelines. With `api_key`, every route but /health needs X-API-Key."""
+    """The API around these pipelines. With `api_key`, every route but /health needs X-API-Key.
+
+    Each request ends with one JSON log line (`actwise.events`): no question, no description.
+    """
     app = FastAPI(title="ActWise", version=os.environ.get("APP_VERSION", "dev"))
     cap = DailyCap(daily_cap)
+
+    @app.middleware("http")
+    async def log_request(request: Request, call_next: Callable[[Request], Any]) -> Response:
+        """Route, status, milliseconds, and what the route and the model calls noted."""
+        start = time.perf_counter()
+        status = 500  # unless a response comes back
+        with recording() as record:
+            try:
+                response: Response = await call_next(request)
+                status = response.status_code
+                return response
+            finally:
+                ms = round((time.perf_counter() - start) * 1000)
+                route = {"method": request.method, "path": request.url.path}
+                log_event("request", **route, status=status, ms=ms, **record)
 
     def check_key(x_api_key: Annotated[str | None, Header()] = None) -> None:
         """401 unless the request carries the API key, when one is set."""
@@ -81,6 +100,7 @@ def create_app(
     def classified(description: str) -> dict[str, Any]:
         """The classification with the notice; a failing register is logged, not raised."""
         outcome = classify(description, start_model_request())
+        note(model=outcome.model, tier=outcome.result.tier, steps=outcome.steps)
         if register is not None:
             try:
                 register.log(description, outcome)
@@ -118,13 +138,16 @@ def create_app(
     def answer(body: AskIn) -> dict[str, Any]:
         """A cited answer or a refusal, with the passages it was drawn from."""
         result = ask(body.question, body.lang, start_model_request())
+        model = result.reply.model if result.reply else None
+        note(model=model, lang=body.lang, refused=result.refused, reason=result.reason)
+        note(citations=len(result.citations), sources=[source["key"] for source in result.sources])
         return {
             "answer": result.answer,
             "refused": result.refused,
             "reason": result.reason,
             "citations": result.citations,
             "sources": result.sources,
-            "model": result.reply.model if result.reply else None,
+            "model": model,
             "disclaimer": DISCLAIMER,
         }
 

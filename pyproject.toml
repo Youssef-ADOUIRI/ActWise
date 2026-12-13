@@ -31,6 +31,8 @@ ui = ["streamlit"]
 frameworks = ["llama-index-core", "llama-index-embeddings-huggingface", "langgraph"]
 # Step 11: the Slack bot and the MCP server run beside the API, not in its image
 integrations = ["slack-bolt", "mcp"]
+# Step 12: LangSmith traces of /ask and /classify, off unless LANGSMITH_TRACING=true (decision 012)
+tracing = ["langsmith"]
 
 [dependency-groups]
 dev = [

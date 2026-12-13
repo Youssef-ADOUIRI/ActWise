@@ -8,9 +8,10 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from actwise.llm.anthropic_adapter import AnthropicLLM
-from actwise.llm.base import LLM
 from actwise.llm.openai_compat import OpenAICompatLLM
 from actwise.llm.wrappers import MAX_RETRY_AFTER, CachedLLM, FallbackLLM, RetryingLLM
+from actwise.observability.events import MeteredLLM
+from actwise.observability.tracing import wrap_sdk_client
 
 log = logging.getLogger(__name__)
 
@@ -50,12 +51,15 @@ class Profile:
     budget: float | None  # seconds for one chat(), retries and fallbacks included
     fallback: bool  # move on to the next provider; evals don't, so one run is one model
     max_wait: float  # the longest Retry-After worth sleeping through; above it, skip the provider
+    trace: bool = False  # LangSmith traces when LANGSMITH_TRACING=true: serving only (decision 012)
 
 
 OFFLINE = Profile(
     4, 2.0, throttle=True, timeout=60.0, budget=None, fallback=False, max_wait=MAX_RETRY_AFTER
 )
-SERVING = Profile(2, 1.0, throttle=False, timeout=15.0, budget=25.0, fallback=True, max_wait=5.0)
+SERVING = Profile(
+    2, 1.0, throttle=False, timeout=15.0, budget=25.0, fallback=True, max_wait=5.0, trace=True
+)
 
 
 def build_provider(name: str, env: Mapping[str, str], profile: Profile) -> RetryingLLM | None:
@@ -66,11 +70,14 @@ def build_provider(name: str, env: Mapping[str, str], profile: Profile) -> Retry
     if not (model and key):
         log.info("LLM provider %s skipped: no key or model", name)
         return None
-    adapter: LLM
+    adapter: AnthropicLLM | OpenAICompatLLM
     if spec.base_url is None:
         adapter = AnthropicLLM(model, key, profile.timeout)
     else:
         adapter = OpenAICompatLLM(model, key, spec.base_url, name, profile.timeout)
+    if profile.trace:  # a no-op unless LANGSMITH_TRACING=true and langsmith is installed
+        kind = "anthropic" if spec.base_url is None else "openai"
+        adapter.client = wrap_sdk_client(adapter.client, kind, env)
     interval = spec.min_interval if profile.throttle else 0.0
     return RetryingLLM(adapter, profile.max_tries, profile.base_delay, interval, profile.max_wait)
 
@@ -89,7 +96,8 @@ def build_llm(env: Mapping[str, str], profile: Profile) -> CachedLLM:
         raise RuntimeError("no LLM provider configured: set a key and a model in .env")
     if not profile.fallback:  # a spent quota stops the run; a re-run resumes from the cache
         providers = providers[:1]
-    return CachedLLM(FallbackLLM(providers, profile.budget), CACHE_DIR)
+    # Metered under the cache: a request's log line counts the tokens of real calls only
+    return CachedLLM(MeteredLLM(FallbackLLM(providers, profile.budget)), CACHE_DIR)
 
 
 def build_judge(env: Mapping[str, str]) -> CachedLLM:

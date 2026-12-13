@@ -35,6 +35,8 @@ curl -X POST localhost:8000/upload -F "file=@description.docx"  # .txt, .md, .pd
 
 With `ACTWISE_API_KEY` set, every route except `/health` needs the header `X-API-Key`. `MAX_DAILY_REQUESTS` caps the requests that reach a model; after the cap, the API answers 429 until the next day ([decision 009](docs/decisions/009-api.md)).
 
+Each request logs one JSON line: route, status, latency, model and tokens, never the question. With `LANGSMITH_TRACING=true` and the `tracing` extra, `/ask` and `/classify` are traced in LangSmith with emails and phone numbers redacted; a classification sends no description ([decision 012](docs/decisions/012-tracing.md)).
+
 Retrieval results: [docs/ablations.md](docs/ablations.md) · Answer quality: [docs/generation.md](docs/generation.md).
 
 Plan: [docs/ROADMAP.md](docs/ROADMAP.md) · Tasks: [TODO.md](TODO.md) · Changes: [docs/CHANGELOG.md](docs/CHANGELOG.md)

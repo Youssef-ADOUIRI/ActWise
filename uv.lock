@@ -75,6 +75,9 @@ local = [
     { name = "qdrant-client" },
     { name = "sentence-transformers" },
 ]
+tracing = [
+    { name = "langsmith" },
+]
 train = [
     { name = "onnx" },
     { name = "onnxruntime" },
@@ -106,6 +109,7 @@ requires-dist = [
     { name = "httpx" },
     { name = "huggingface-hub", marker = "extra == 'cloud'" },
     { name = "langgraph", marker = "extra == 'frameworks'" },
+    { name = "langsmith", marker = "extra == 'tracing'" },
     { name = "llama-index-core", marker = "extra == 'frameworks'" },
     { name = "llama-index-embeddings-huggingface", marker = "extra == 'frameworks'" },
     { name = "lxml" },
@@ -130,7 +134,7 @@ requires-dist = [
     { name = "tokenizers", marker = "extra == 'cloud'" },
     { name = "uvicorn", extras = ["standard"] },
 ]
-provides-extras = ["local", "cloud", "train", "ui", "frameworks", "integrations"]
+provides-extras = ["local", "cloud", "train", "ui", "frameworks", "integrations", "tracing"]
 
 [package.metadata.requires-dev]
 dev = [
