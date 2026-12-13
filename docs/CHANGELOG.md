@@ -5,6 +5,26 @@ Add a section for every step you commit.
 
 ---
 
+## 2026-12-13: Step 12, observability: JSON log lines and optional LangSmith traces
+
+**Goal:** for any request, its latency, model, tokens and retrieved passages, without sending or logging what the user wrote (decision 012).
+**Branch:** `step-12-observability`
+
+| File | What | Why |
+|---|---|---|
+| `src/actwise/observability/events.py` | `log_event` (one JSON object per line, with `severity`), `recording` and `note` (the current request's record), `MeteredLLM` (adds each reply's tokens to it) | One line per request that any log store, Cloud Logging included, can parse. No question or description goes in |
+| `src/actwise/observability/tracing.py` | `traceable`, `wrap_sdk_client`, `untraced`, `redact`, `no_inputs`, `ask_outputs`, `classify_outputs`; one shared LangSmith client whose `hide_inputs` and `hide_outputs` run `redact_pii` | No-ops without the package or without `LANGSMITH_TRACING=true`. A classification run has no inputs and no model call under it, so the description is never sent |
+| `src/actwise/api/main.py` | A middleware logs each request: method, path, status, ms, LLM calls and tokens, plus what the route noted (model, refusal reason, passage keys; or tier and steps) | |
+| `src/actwise/api/app.py` | `/ask` and `/classify` traced; the event logger prints bare JSON | Only the API traces: evals, tests and the load test keep to the free tier |
+| `src/actwise/llm/factory.py` | `Profile.trace` (on for `SERVING`) wraps the SDK clients; `MeteredLLM` sits under the cache | A cached reply costs nothing, so it adds no tokens. The cache key is unchanged |
+| `pyproject.toml`, `uv.lock` | `tracing` extra: `langsmith` | Already locked through the frameworks extra |
+| `tests/unit/test_observability.py`, `tests/unit/test_api.py`, `tests/unit/test_llm_factory.py` | `test_traceable_is_noop_without_langsmith`, `test_log_event_is_valid_json`, the redacting client, `test_each_request_logs_one_json_line` | A fake langsmith records what would be sent |
+
+**Checked:** with the real `langsmith` package, a classification run hands its inputs to `no_inputs`, tracing is off inside `untraced`, and both SDK wrappers accept the shared client. With `make serve`, `/health`, `/search` and a refused `/ask` each printed one JSON line.
+**Left:** the LangSmith account and a trace screenshot; the cost per query at paid prices in the README.
+
+---
+
 ## 2026-12-13: Security fixes: Word uploads and the local Qdrant
 
 **Goal:** close two holes found in a security review of the API and the local setup.
