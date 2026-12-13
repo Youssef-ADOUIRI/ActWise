@@ -78,3 +78,19 @@ The test runs shared the CPU with the Qdrant Cloud upload, so their ms/query are
 | K | `llamaindex-ft`: the same model and passages in a LlamaIndex `VectorStoreIndex` | 0.849 [0.76, 0.92] | 0.712 | 0.765 | 103 |
 
 Both rows rank the same top 10 articles for all 76 dev questions. K's extra time is LlamaIndex's `SimpleVectorStore`, not the embedder. See [frameworks/COMPARISON.md](../frameworks/COMPARISON.md) and [decision 013](decisions/013-frameworks.md).
+
+## Stage 1 in Qdrant (rows E′ and J′)
+
+E and J with dense search, BM25 and RRF in one Qdrant query, and the in-process stage 1 as fallback ([decision 015](decisions/015-qdrant-hybrid.md)). Dev, 76 questions:
+
+| Row | System | Stage 1 | Recall@5 | MRR@10 | nDCG@10 | Hand-written (20): R@5 / MRR | Synthetic (51): R@5 / MRR | Hard (5): R@5 | ms/query |
+|---|---|---|---|---|---|---|---|---|---|
+| E | `hybrid-binding` | in process | 0.954 [0.91, 0.99] | 0.878 [0.82, 0.93] | 0.899 | 0.925 / 0.806 | 1.000 / 0.943 | 0.600 | 196 |
+| E′ | `hybrid-binding-qdrant` | local Qdrant (Docker) | 0.954 [0.91, 0.99] | 0.878 [0.82, 0.93] | 0.899 | 0.925 / 0.806 | 1.000 / 0.943 | 0.600 | 199 |
+| J | `hybrid-binding-int8` | in process | 0.961 [0.91, 1.00] | 0.810 [0.73, 0.88] | 0.847 | 1.000 / 0.746 | 1.000 / 0.890 | 0.400 | 15 |
+| J′ | `hybrid-binding-int8-qdrant` | Qdrant Cloud | 0.961 [0.91, 1.00] | 0.810 [0.73, 0.88] | 0.847 | 1.000 / 0.746 | 1.000 / 0.890 | 0.400 | 56 |
+
+- **Each Qdrant row equals its in-process row:** every metric, and the top 10 articles of all 76 questions.
+- **Stage 1 itself:** the same passages, RRF scores and order in 75 of 76 dev queries. In the last one, Annex VIII sections A and B (the same text) tie at BM25 rank 30, the last hit kept, and Qdrant keeps the other one.
+- **Ties:** Qdrant orders tied RRF scores differently on every call. The same round trip also returns the dense ranking, and `QdrantHybrid` sorts ties by it, as `rrf` does in process. Sorted by key instead, E′ lost two rank-1 hits (Recall@1 0.763, MRR@10 0.864).
+- **The cost:** E′ stage 1 takes 22 ms in Docker against 10 ms in process, which the 190 ms of the BGE-M3 query embedding hides. J′ costs a network round trip: 56 ms against 15 per query (63 to 70 ms in earlier runs).

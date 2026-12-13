@@ -69,14 +69,14 @@ def in_two_passes(hybrid: HybridRetriever, questions: list[Question]) -> tuple[S
     start = time.perf_counter()
     fused = {query: hybrid.fused(query) for query in queries}
     first_ms = (time.perf_counter() - start) * 1000 / len(queries)
-    hybrid.dense.embedder.unload()
+    hybrid.embedder.unload()
     gc.collect()
     hybrid.reranked("warm-up", fused[queries[0]])  # load the reranker outside the timings
 
     def search(query: str, n: int) -> list[str]:
         """Rerank the stage-1 list of a golden question."""
         ranked = hybrid.reranked(query, fused[query])[:n]
-        return [hybrid.dense.passages[key].id for key, _ in ranked]
+        return [hybrid.passages[key].id for key, _ in ranked]
 
     return search, first_ms
 

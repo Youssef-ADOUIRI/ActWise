@@ -6,8 +6,10 @@ from collections import defaultdict
 
 from actwise.retrieval.passages import Hit, to_hit
 
+Fused = list[tuple[str, float]]  # (storage key, RRF score), best first
 
-def rrf(rankings: list[list[str]], k: int = 60) -> list[tuple[str, float]]:
+
+def rrf(rankings: list[list[str]], k: int = 60) -> Fused:
     """Fused (key, score) pairs, best first: score = sum over lists of 1 / (k + rank).
 
     Ranks start at 1, so a key that several retrievers find adds up their votes.

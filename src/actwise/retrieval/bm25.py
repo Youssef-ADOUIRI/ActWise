@@ -42,14 +42,32 @@ class BM25:
             term: math.log(1 + (n - len(rows) + 0.5) / (len(rows) + 0.5))
             for term, rows in self.postings.items()
         }
+        self.vocabulary = {term: i for i, term in enumerate(sorted(self.postings))}
         self.config = {"bm25": {"k1": k1, "b": b}, "passages": n}
+
+    def weight(self, row: int, tf: int) -> float:
+        """What a term found `tf` times in passage `row` adds to the score, before its IDF."""
+        norm = tf + self.k1 * (1 - self.b + self.b * self.lengths[row] / self.avg_len)
+        return tf * (self.k1 + 1) / norm
 
     def search(self, query: str, top_k: int = 5) -> list[Hit]:
         """The `top_k` best passages for the query terms, best first; none if no term is known."""
         scores: dict[int, float] = defaultdict(float)
         for term in tokenize(query):
             for row, tf in self.postings.get(term, []):
-                norm = tf + self.k1 * (1 - self.b + self.b * self.lengths[row] / self.avg_len)
-                scores[row] += self.idf[term] * tf * (self.k1 + 1) / norm
+                scores[row] += self.idf[term] * self.weight(row, tf)
         best = sorted(scores.items(), key=lambda item: (-item[1], item[0]))[:top_k]
         return [to_hit(self.passages[row], score) for row, score in best]
+
+    def document_vectors(self) -> list[dict[int, float]]:
+        """Per passage, term id -> weight: the sparse vectors Qdrant multiplies by its IDF."""
+        vectors: list[dict[int, float]] = [{} for _ in self.passages]
+        for term, rows in self.postings.items():
+            for row, tf in rows:
+                vectors[row][self.vocabulary[term]] = self.weight(row, tf)
+        return vectors
+
+    def query_vector(self, query: str) -> dict[int, float]:
+        """Term id -> count of each known query term: a repeat counts twice, as in `search()`."""
+        ids = Counter(self.vocabulary[t] for t in tokenize(query) if t in self.vocabulary)
+        return {i: float(count) for i, count in ids.items()}

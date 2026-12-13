@@ -5,6 +5,27 @@ Add a section for every step you commit.
 
 ---
 
+## 2026-12-10: Hybrid search in Qdrant
+
+**Goal:** run stage 1 of the hybrid search (dense, BM25, RRF) in Qdrant instead of NumPy, with the in-process version as fallback (decision 015).
+**Branch:** `qdrant-hybrid`
+
+| File | What | Why |
+|---|---|---|
+| `src/actwise/retrieval/qdrant_hybrid.py` | `QdrantHybrid`: one collection per embedder with a dense and a sparse BM25 vector per passage; one `query_batch_points` prefetches 30 of each (exact search) and fuses them with `Rrf(k=61)`, and also returns the dense ranking, which orders ties. `Collection`: local Docker or Qdrant Cloud | Qdrant ranks from 0, so `k=61` scores as our `1/(60 + rank)`. Qdrant's order of tied scores changes from call to call; in process, ties keep the dense order |
+| `src/actwise/retrieval/bm25.py` | `vocabulary`, `document_vectors()` (BM25 term weights), `query_vector()` (term counts) | Qdrant's IDF modifier multiplies in the same IDF as `BM25` |
+| `src/actwise/retrieval/hybrid.py` | `Fusion` protocol, `LocalFusion` (stage 1 in process, as before), `FallbackFusion` (logged); `HybridRetriever(embedder, fusion, passages, ...)` embeds the query once and keeps binding first and the reranker | Stage 1 in Qdrant or in process, stage 2 unchanged; a fallback doesn't embed twice |
+| `src/actwise/retrieval/stores.py` | `QdrantStore` and `FallbackStore` removed | Replaced by `QdrantHybrid` and `FallbackFusion` |
+| `src/actwise/retrieval/systems.py` | Rows E′ `hybrid-binding-qdrant` (local Qdrant) and J′ `hybrid-binding-int8-qdrant` (Qdrant Cloud); `SERVED` is E′ | The API and the classifier search Qdrant |
+| `docker-compose.yml` | Qdrant's storage in a named volume, not the `.qdrant/` folder | On Windows, Qdrant can't rename files in a bind-mounted folder: deleting or recreating a collection failed |
+| `src/actwise/retrieval/index.py`, `Makefile`, `.env.example` | `make index` and `make index-cloud` recreate the hybrid collections; `QDRANT_LOCAL_URL` for Docker, `QDRANT_URL` for the cloud | The two profiles use two Qdrants |
+| `evals/run_eval.py` | The two-pass rerank reads `hybrid.fusion` and `hybrid.passages` | |
+| `evals/reports/hybrid-binding-qdrant-dev.*`, `evals/reports/hybrid-binding-int8-qdrant-dev.*`, `docs/ablations.md`, `docs/decisions/015-qdrant-hybrid.md` | E′ and J′ on dev; rows E′ and J′; the decision | |
+
+**Results (dev):** E′ equals E and J′ equals J on every metric, and on the top 10 articles of all 76 questions (E′: Recall@5 0.954, MRR@10 0.878; J′: 0.961, 0.810). Stage 1 differs in one query, where two passages with the same text tie at BM25 rank 30. Sorting ties by key instead had cost E′ two rank-1 hits. Per query: E′ 199 ms against 196 (stage 1: 22 ms against 10), J′ 56 ms against 15. With Qdrant unreachable, J′ logs the failure and returns J's top 5.
+
+---
+
 ## 2026-11-16: Step 11, integrations: Slack, MCP, a Sheets register
 
 **Goal:** connect ActWise to Slack, to MCP clients and to a Google Sheets register, each as a thin client of the HTTP API (decision 014).
