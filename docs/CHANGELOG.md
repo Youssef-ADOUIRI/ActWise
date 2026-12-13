@@ -5,6 +5,22 @@ Add a section for every step you commit.
 
 ---
 
+## 2026-12-13: Security fixes: Word uploads and the local Qdrant
+
+**Goal:** close two holes found in a security review of the API and the local setup.
+**Branch:** `security-hardening`
+
+| File | What | Why |
+|---|---|---|
+| `src/actwise/ingest/files.py` | `FileTooLarge` and `MAX_UNZIPPED` (20 MB): a .docx whose zip entries declare more than that is refused before python-docx opens it | A .docx is a zip. A 2 MB upload could unpack to about 2 GB and take down the instance. An entry never inflates past its declared size, so the check bounds the memory |
+| `src/actwise/api/main.py` | `/upload` answers 413 for `FileTooLarge` | The same status as an upload over 2 MB |
+| `docker-compose.yml` | Qdrant published on `127.0.0.1:6333` only | The local Qdrant has no API key. A bare `6333:6333` listens on every interface, and Docker's rules bypass the host firewall, so anyone on the same network could read or delete the collections |
+| `tests/unit/test_files.py`, `tests/unit/test_api.py` | `zip_bomb()`, `test_docx_that_unpacks_too_far_is_refused`, a `zip-bomb` case in `test_upload` | |
+
+**To apply the Qdrant change:** `docker compose up -d qdrant` recreates the container; the named volume keeps the collections.
+
+---
+
 ## 2026-12-10: Hybrid search in Qdrant
 
 **Goal:** run stage 1 of the hybrid search (dense, BM25, RRF) in Qdrant instead of NumPy, with the in-process version as fallback (decision 015).

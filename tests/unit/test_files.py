@@ -1,10 +1,11 @@
 import codecs
 import io
+import zipfile
 
 import docx
 import pytest
 
-from actwise.ingest.files import UnsupportedFile, extract_text
+from actwise.ingest.files import MAX_UNZIPPED, FileTooLarge, UnsupportedFile, extract_text
 
 
 def word_file(*paragraphs):
@@ -14,6 +15,14 @@ def word_file(*paragraphs):
         document.add_paragraph(text)
     buffer = io.BytesIO()
     document.save(buffer)
+    return buffer.getvalue()
+
+
+def zip_bomb(unzipped: int) -> bytes:
+    """A .docx-shaped zip whose one entry inflates to `unzipped` bytes: tiny on the wire."""
+    buffer = io.BytesIO()
+    with zipfile.ZipFile(buffer, "w", zipfile.ZIP_DEFLATED) as archive:
+        archive.writestr("word/document.xml", b" " * unzipped)
     return buffer.getvalue()
 
 
@@ -32,3 +41,12 @@ def test_extract_text():
     assert extract_text("broken.pdf", b"not a pdf", 100) == ""
     with pytest.raises(UnsupportedFile):
         extract_text("setup.exe", b"MZ", 100)
+
+
+def test_docx_that_unpacks_too_far_is_refused():
+    """A small .docx that would inflate past MAX_UNZIPPED is refused before it is parsed."""
+    bomb = zip_bomb(MAX_UNZIPPED + 1)
+    assert len(bomb) < 100_000  # it passes the 2 MB upload limit
+
+    with pytest.raises(FileTooLarge):
+        extract_text("bomb.docx", bomb, 100)

@@ -17,7 +17,7 @@ from actwise.agent.classifier import ClassificationError, ClassifyOutcome
 from actwise.agent.schemas import DISCLAIMER
 from actwise.api.guards import DailyCap
 from actwise.generation.rag import AskResult, Search, sources_of
-from actwise.ingest.files import UnsupportedFile, extract_text
+from actwise.ingest.files import FileTooLarge, UnsupportedFile, extract_text
 from actwise.llm.wrappers import LLMUnavailable
 
 log = logging.getLogger(__name__)
@@ -143,6 +143,8 @@ def create_app(
             text = extract_text(file.filename or "", data, MAX_DESCRIPTION)
         except UnsupportedFile as exc:
             raise HTTPException(415, str(exc)) from exc
+        except FileTooLarge as exc:  # a zip bomb: small upload, huge once unpacked
+            raise HTTPException(413, str(exc)) from exc
         if len(text) < MIN_DESCRIPTION:
             raise HTTPException(422, "no readable text in the file")
         return classified(text)
