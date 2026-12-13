@@ -7,9 +7,11 @@ from actwise.agent.classifier import ClassificationError, ClassifyOutcome
 from actwise.agent.schemas import DISCLAIMER, Classification
 from actwise.api.main import MAX_TOP_K, MAX_UPLOAD, REQUEST_BUDGET, create_app
 from actwise.generation.rag import RagPipeline
+from actwise.ingest.files import MAX_UNZIPPED
 from actwise.llm.base import LLMResponse
 from actwise.llm.wrappers import LLMUnavailable
 from actwise.retrieval.passages import Passage, to_hit
+from tests.unit.test_files import zip_bomb
 from tests.unit.toys import ScriptedLLM
 
 HITS = [to_hit(Passage("AIA-Art5-1#2", "en", "AI Act Article 5(1)\nThe following..."), 0.8)]
@@ -84,11 +86,15 @@ def test_api_contract():
         ("big.txt", b"x" * (MAX_UPLOAD + 1), 413),
         ("empty.txt", b"   ", 422),
         ("broken.pdf", b"not a pdf", 422),
+        ("bomb.docx", zip_bomb(MAX_UNZIPPED + 1), 413),
     ],
-    ids=["text", "too-big", "empty", "broken"],
+    ids=["text", "too-big", "empty", "broken", "zip-bomb"],
 )
 def test_upload(name, data, status):
-    """A readable file under 2 MB is classified from its text; anything else is refused."""
+    """A readable file under 2 MB is classified from its text; anything else is refused.
+
+    A .docx that unpacks past MAX_UNZIPPED is refused as too large, however small it is.
+    """
     classifier = FakeClassifier()
 
     response = client(classifier).post("/upload", files={"file": (name, data)})
