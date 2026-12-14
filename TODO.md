@@ -153,7 +153,7 @@ Tick a box only when the work is **committed**. Commit after every step.
 - [x] `answer.v2` + A/B on today's dev set (22 questions): v2 answers partly covered questions, so false refusals go from 4 to 0 (`docs/generation.md`)
 - [x] LLM judge prompt (score 1–5 + reason + unsupported citations, JSON) on `gpt-oss-120b` (Groq): Gemini 3.8 Flash is too slow and 3.6 Flash allows 20 requests a day
 - [x] Citation precision, strict and lenient
-- [x] `evals/make_synthetic.py`: 144 candidates (60 dev + 60 test in scope, 24 out of scope), screened by rule, pre-screened by Claude
+- [x] `evals/make_synthetic.py`: 144 candidates (60 dev + 60 test in scope, 24 out of scope), screened by rule, pre-screened by a model
 - [x] `evals/make_calibration.py`: blind sheet of 58 answers (45 real, 13 with a planted unsupported claim)
 - [x] Before the 150-question runs: honour `Retry-After` and Gemini's in-body `retryDelay`; evals use one provider, so a spent quota stops the run (skipping a spent provider while serving is in step 8)
 

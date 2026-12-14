@@ -75,7 +75,7 @@ def openai_llm(create):
 def anthropic_llm(create):
     """An Anthropic adapter whose client calls `create`."""
     return AnthropicLLM(
-        "claude-x", "key", 60.0, SimpleNamespace(messages=SimpleNamespace(create=create))
+        "model-x", "key", 60.0, SimpleNamespace(messages=SimpleNamespace(create=create))
     )
 
 
@@ -127,7 +127,7 @@ def test_anthropic_adapter():
     assert [block["tool_use_id"] for block in sent["messages"][2]["content"]] == ["c1", "c2"]
     assert response.text == "Let me check."
     assert response.tool_calls == [ToolCall("t1", "lookup", {"id": "AIA-Art5"})]
-    assert (response.input_tokens, response.output_tokens, response.model) == (50, 9, "claude-x")
+    assert (response.input_tokens, response.output_tokens, response.model) == (50, 9, "model-x")
 
 
 def test_anthropic_messages_turn_tool_calls_into_blocks():
