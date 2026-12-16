@@ -34,7 +34,7 @@ from actwise.evaluation.classifier_eval import (
 from actwise.evaluation.scenarios import SCENARIOS_FILE, load_scenarios
 from actwise.llm.factory import OFFLINE, build_llm
 from actwise.retrieval.passages import paragraph_passages
-from actwise.retrieval.systems import SERVED, SYSTEMS
+from actwise.retrieval.systems import PROFILES, SYSTEMS
 
 # Each module has `classify` and `CLASSIFY_PROMPT`; the LangGraph one needs the frameworks
 # extra, so it is imported only when chosen.
@@ -49,7 +49,8 @@ def to_markdown(report: dict[str, Any]) -> str:
     lines = [
         f"# Classifier report: {report['name']}",
         "",
-        f"Classifier `{report['agent']}`, prompt `{report['prompt']}`, retrieval `{SERVED}`, "
+        f"Classifier `{report['agent']}`, prompt `{report['prompt']}`, "
+        f"retrieval `{PROFILES['local']}`, "
         f"split `{report['split']}`: "
         f"{s['n']} scenarios ({s['clear']} clear, {s['n'] - s['clear']} ambiguous).",
         "",
@@ -135,7 +136,7 @@ def main() -> None:
     llm = build_llm(os.environ, OFFLINE)
 
     scenarios = [s for s in load_scenarios() if s.split == args.split]
-    retriever = SYSTEMS[SERVED].build()
+    retriever = SYSTEMS[PROFILES["local"]].build()
     articles = ai_act_articles(paragraph_passages())
     chosen = import_module(CLASSIFIERS[args.agent])
     rows = classify_scenarios(llm, retriever.search, articles, scenarios, chosen.classify)

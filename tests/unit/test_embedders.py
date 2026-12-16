@@ -1,3 +1,4 @@
+from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
@@ -5,6 +6,7 @@ import numpy as np
 from actwise.retrieval.embedders import (
     OnnxEmbedder,
     SentenceTransformerEmbedder,
+    hub_snapshot,
     l2_normalize,
     mean_pool,
 )
@@ -86,3 +88,22 @@ def test_onnx_config_names_the_weights(tmp_path):
 
     assert embedder.config["weights"] != OnnxEmbedder(other).config["weights"]
     assert embedder._session is None
+
+
+def test_hub_snapshot_reads_the_cache_before_the_hub(monkeypatch):
+    """A cached pinned commit needs no Hub call (the image runs offline); else it downloads."""
+    import huggingface_hub
+    from huggingface_hub.errors import LocalEntryNotFoundError
+
+    calls = []
+
+    def snapshot_download(repo, revision, local_files_only=False):
+        calls.append(local_files_only)
+        if local_files_only and repo == "missing":
+            raise LocalEntryNotFoundError("not cached")
+        return f"/hf/{repo}"
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", snapshot_download)
+
+    assert hub_snapshot("cached", "sha") == Path("/hf/cached") and calls == [True]
+    assert hub_snapshot("missing", "sha") == Path("/hf/missing") and calls == [True, True, False]

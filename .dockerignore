@@ -1,0 +1,8 @@
+# Only what the image needs (Dockerfile): no .env, no data/raw, no caches
+*
+!pyproject.toml
+!uv.lock
+!README.md
+!src/
+!data/processed/chunks.jsonl
+**/__pycache__

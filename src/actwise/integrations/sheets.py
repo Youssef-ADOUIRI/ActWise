@@ -1,6 +1,6 @@
 """The Google Sheets "AI system register": one row per classification, never the description.
 
-The API logs each /classify and /upload result here when GSHEETS_SA_JSON is set
+The API logs each /classify and /upload result here when GSHEETS_REGISTER_ID is set
 (docs/integrations.md, decision 014). A description is identified by a keyed hash
 (HMAC-SHA-256 with REGISTER_KEY): equal descriptions share a row id, and whoever reads
 the sheet cannot check a guessed description without the key.
@@ -61,17 +61,25 @@ class SheetsRegister:
 
     @classmethod
     def from_env(cls, env: Mapping[str, str]) -> SheetsRegister | None:
-        """GSHEETS_SA_JSON (the service account key), GSHEETS_REGISTER_ID, REGISTER_KEY.
+        """GSHEETS_REGISTER_ID and REGISTER_KEY, signed in as a service account.
 
-        None without GSHEETS_SA_JSON: the register is off.
+        With GSHEETS_SA_JSON, its key (the laptop); without it, the service account the
+        API runs as (Cloud Run, keyless). None without GSHEETS_REGISTER_ID: the register is off.
         """
-        if not env.get("GSHEETS_SA_JSON"):
+        if not env.get("GSHEETS_REGISTER_ID"):
             return None
         import gspread
 
-        client = gspread.service_account_from_dict(
-            json.loads(env["GSHEETS_SA_JSON"]), scopes=SCOPES
-        )
+        if env.get("GSHEETS_SA_JSON"):
+            from google.oauth2.service_account import Credentials
+
+            info = json.loads(env["GSHEETS_SA_JSON"])
+            credentials = Credentials.from_service_account_info(info, scopes=SCOPES)
+        else:
+            import google.auth
+
+            credentials, _ = google.auth.default(scopes=SCOPES)
+        client = gspread.authorize(credentials)
         client.set_timeout(TIMEOUT)
         sheet_id = env["GSHEETS_REGISTER_ID"]
         return cls(lambda: client.open_by_key(sheet_id).sheet1, env["REGISTER_KEY"].encode())

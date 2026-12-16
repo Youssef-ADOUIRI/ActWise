@@ -1,10 +1,10 @@
 """The API wired to the real pipelines: `make serve`, or uvicorn actwise.api.app:app.
 
 Reads .env: the LLM providers (serving profile: fast failover), ACTWISE_API_KEY,
-MAX_DAILY_REQUESTS, the Sheets register when GSHEETS_SA_JSON is set (step 11), and
+MAX_DAILY_REQUESTS, the Sheets register when GSHEETS_REGISTER_ID is set (step 11), and
 LANGSMITH_TRACING (step 12, decision 012). Each request logs one JSON line to stderr.
-Only the local profile exists so far: the cloud one needs the
-ONNX embedder of step 9 and the Qdrant index of step 13.
+PROFILE picks the retrieval: local searches with system E′ (BGE-M3, the docker-compose
+Qdrant), cloud with J′ (the int8 MiniLM of step 9, Qdrant Cloud): the Cloud Run image.
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from actwise.observability.tracing import (
     untraced,
 )
 from actwise.retrieval.passages import paragraph_passages
-from actwise.retrieval.systems import SERVED, SYSTEMS
+from actwise.retrieval.systems import SYSTEMS, served_system
 
 ANSWER_PROMPT = "answer.v3"  # v2 without the legal-advice sentence it copied (decision 010)
 
@@ -42,11 +42,10 @@ json_lines.setFormatter(logging.Formatter("%(message)s"))
 events.addHandler(json_lines)
 events.propagate = False
 load_dotenv()  # .env fills in what the environment doesn't set
-if (profile := os.environ.get("PROFILE") or "local") != "local":
-    raise RuntimeError(f"PROFILE={profile} is not wired yet: use local (cloud: steps 9 and 13)")
+system = served_system(os.environ.get("PROFILE") or "local")
 
 llm = build_llm(os.environ, SERVING)
-retriever = SYSTEMS[SERVED].build()
+retriever = SYSTEMS[system].build()
 retriever.search("warm-up", 1)  # load the embedder now, not during the first request
 paragraphs = paragraph_passages()
 # Whole paragraphs and the units they name; a refusal is retried with rewritten queries
