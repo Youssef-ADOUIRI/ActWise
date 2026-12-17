@@ -295,7 +295,7 @@ Tick a box only when the work is **committed**. Commit after every step.
 - [x] Free-tier arithmetic re-checked on deploy day
 - [x] GCP project, enabled APIs, Artifact Registry `actwise` (europe-west1)
 - [x] Secrets: gemini, groq, qdrant, register key, langsmith, API key; `secretAccessor` for the runtime account (the Sheets register signs in keyless)
-- [ ] **EUR 1 budget alert** (50 / 90 / 100 %)
+- [x] **EUR 1 budget alert** (50 / 90 / 100 %)
 - [x] Qdrant Cloud cluster + `make index-cloud` (step 9)
 - [x] `api/app.py`: the cloud profile, J′ (`hybrid-binding-int8-qdrant`: the ONNX embedder of step 9, Qdrant Cloud)
 - [x] Multi-stage `Dockerfile` from `uv.lock`, image **< 450 MB** compressed (236 MB)
@@ -303,7 +303,7 @@ Tick a box only when the work is **committed**. Commit after every step.
 - [x] Manual first deploy (`--max-instances 1`, decision 009) + smoke tests
 - [ ] Cold start ≤ 15 s
 - [x] Workload Identity Federation for GitHub
-- [ ] `.github/workflows/deploy.yml` (candidate revision → smoke test → traffic)
+- [x] `.github/workflows/deploy.yml` (candidate revision → smoke test → traffic)
 - [x] Clean up old images: a registry cleanup policy keeps the 2 newest
 - [ ] After a week: billing shows EUR 0.00 → screenshot
 
@@ -329,6 +329,7 @@ Tick a box only when the work is **committed**. Commit after every step.
 
 ### Step 15
 
+- [ ] Optional: host the Streamlit UI as a second Cloud Run service, for the README's live link (the API key stays inside the UI service, the 200-a-day cap applies; the API stays key-only)
 - [ ] README: pitch + GIF, live link + 3 questions, results table, architecture diagram, 3-command quickstart, eval method, decisions, limitations
 - [ ] 2-minute demo video
 - [ ] Blog post: "What broke when I built RAG on the EU AI Act"
