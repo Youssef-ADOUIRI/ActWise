@@ -1,0 +1,42 @@
+name: deploy
+
+# Step 13: after ci passes on main (or by hand), build the image, deploy it without
+# traffic, smoke-test that candidate revision, then send it the traffic. If the smoke
+# test fails, the traffic never moves and the previous revision keeps serving.
+# Project, region and service: the Makefile.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write  # keyless sign-in to Google through Workload Identity Federation
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/185143974307/locations/global/workloadIdentityPools/github/providers/github
+          service_account: github-deployer@actwise-517423.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Build the image (under 450 MB compressed) and push it
+        run: make image push
+      - name: Deploy it without traffic
+        run: make deploy DEPLOY_FLAGS="--no-traffic --tag candidate --quiet"
+      - name: Smoke-test the candidate revision
+        run: make smoke
+      - name: Send the traffic to it
+        run: make promote

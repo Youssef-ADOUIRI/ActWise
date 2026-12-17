@@ -21,7 +21,6 @@ htmlcov/
 .cache/
 .qdrant/
 models/
-data/processed/index.npz
 out/
 
 # Docs, decisions and eval reports stay local

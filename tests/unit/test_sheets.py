@@ -1,4 +1,5 @@
 from datetime import UTC, datetime
+from types import SimpleNamespace
 
 from actwise.agent.classifier import ClassifyOutcome
 from actwise.agent.schemas import Classification
@@ -78,6 +79,68 @@ def test_register_keeps_an_existing_header():
     assert len(sheet.rows) == 2 and sheet.rows[1][2] == "high_risk"
 
 
-def test_register_is_off_without_a_service_account():
-    """No GSHEETS_SA_JSON, no register: the API runs without one."""
+def test_register_is_off_without_a_sheet():
+    """No GSHEETS_REGISTER_ID, no register, even with a key: the API runs without one."""
     assert SheetsRegister.from_env({"REGISTER_KEY": "k"}) is None
+    assert SheetsRegister.from_env({"GSHEETS_SA_JSON": "{}", "REGISTER_KEY": "k"}) is None
+
+
+class FakeClient:
+    """A gspread client that records its timeout and opens a FakeSheet by id."""
+
+    def __init__(self):
+        """No timeout and no sheet opened yet."""
+        self.timeout, self.opened, self.sheet = None, [], FakeSheet()
+
+    def set_timeout(self, seconds):
+        """Record the timeout."""
+        self.timeout = seconds
+
+    def open_by_key(self, key):
+        """A spreadsheet whose first worksheet is the fake sheet."""
+        self.opened.append(key)
+        return SimpleNamespace(sheet1=self.sheet)
+
+
+def signed_in_with(monkeypatch, env):
+    """The credentials from_env authorizes gspread with, and the client it then uses."""
+    import gspread
+
+    client, used = FakeClient(), []
+    monkeypatch.setattr(
+        gspread, "authorize", lambda credentials: used.append(credentials) or client
+    )
+    register = SheetsRegister.from_env(
+        {"GSHEETS_REGISTER_ID": "sheet-id", "REGISTER_KEY": "k", **env}
+    )
+    register.log(DESCRIPTION, OUTCOME)
+    assert client.opened == ["sheet-id"] and client.sheet.rows[1][2] == "high_risk"
+    return used, client
+
+
+def test_register_without_a_key_uses_the_runtime_credentials(monkeypatch):
+    """With GSHEETS_REGISTER_ID only (Cloud Run): the service account the API runs as."""
+    import google.auth
+
+    from actwise.integrations.sheets import SCOPES, TIMEOUT
+
+    monkeypatch.setattr(google.auth, "default", lambda scopes: (("runtime", scopes), "project"))
+
+    used, client = signed_in_with(monkeypatch, {})
+
+    assert used == [("runtime", SCOPES)] and client.timeout == TIMEOUT
+
+
+def test_register_with_a_key_signs_in_with_it(monkeypatch):
+    """With GSHEETS_SA_JSON (the laptop): that service account's key, with the same scopes."""
+    from google.oauth2.service_account import Credentials
+
+    from actwise.integrations.sheets import SCOPES
+
+    monkeypatch.setattr(
+        Credentials, "from_service_account_info", lambda info, scopes: ("key", info, scopes)
+    )
+
+    used, _ = signed_in_with(monkeypatch, {"GSHEETS_SA_JSON": '{"client_email": "sa"}'})
+
+    assert used == [("key", {"client_email": "sa"}, SCOPES)]

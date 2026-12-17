@@ -31,10 +31,20 @@ MINILM_HUB = (
 
 
 def hub_snapshot(repo: str, revision: str) -> Path:
-    """The folder of a pinned Hub commit, downloaded once into the Hugging Face cache."""
-    from huggingface_hub import snapshot_download  # cloud extra: imported only when used
+    """The folder of a pinned Hub commit, downloaded once into the Hugging Face cache.
 
-    return Path(snapshot_download(repo, revision=revision))
+    A pinned commit never changes, so a cached copy is used with no Hub call: the Cloud
+    Run image runs offline (HF_HUB_OFFLINE=1).
+    """
+    import huggingface_hub  # cloud extra: imported only when used
+    from huggingface_hub.errors import LocalEntryNotFoundError
+
+    try:
+        return Path(
+            huggingface_hub.snapshot_download(repo, revision=revision, local_files_only=True)
+        )
+    except LocalEntryNotFoundError:
+        return Path(huggingface_hub.snapshot_download(repo, revision=revision))
 
 
 class Embedder(Protocol):

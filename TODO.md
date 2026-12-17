@@ -12,7 +12,7 @@ Tick a box only when the work is **committed**. Commit after every step.
 - [x] Google AI Studio: Gemini key in a project with **no billing account**
 - [x] Groq console key
 - [x] Qdrant Cloud account
-- [ ] LangSmith (Developer plan; decision 012)
+- [x] LangSmith (Developer plan; decision 012)
 - [x] Hugging Face account
 - [x] Colab or Kaggle (GPU)
 - [ ] Free Slack workspace
@@ -284,7 +284,7 @@ Tick a box only when the work is **committed**. Commit after every step.
 - [x] Free tier: 5,000 traces a month, so evals, tests and the step 14 load test run with tracing off (only the API's serving profile and `app.py` trace)
 - [x] JSON structured logs, one line per request (`observability/events.py`: route, status, ms, model, tokens of real calls; no question or description). Checked live with `make serve`
 - [ ] Cost per query at paid prices → README (the log line has the tokens; prices to check on the day)
-- [ ] LangSmith account, then a trace screenshot in `docs/` (traces last 14 days)
+- [x] LangSmith account, then a trace screenshot in `docs/` (traces last 14 days)
 
 ---
 
@@ -292,18 +292,19 @@ Tick a box only when the work is **committed**. Commit after every step.
 
 ### Step 13: Deploy
 
-- [ ] Free-tier arithmetic re-checked on deploy day
-- [ ] GCP project, enabled APIs, Artifact Registry `actwise` (europe-west1)
-- [ ] Secrets: gemini, groq, qdrant, gsheets; grant `secretAccessor`
+- [x] Free-tier arithmetic re-checked on deploy day
+- [x] GCP project, enabled APIs, Artifact Registry `actwise` (europe-west1)
+- [x] Secrets: gemini, groq, qdrant, register key, langsmith, API key; `secretAccessor` for the runtime account (the Sheets register signs in keyless)
 - [ ] **EUR 1 budget alert** (50 / 90 / 100 %)
 - [x] Qdrant Cloud cluster + `make index-cloud` (step 9)
-- [ ] `api/app.py`: the cloud profile, J′ (`hybrid-binding-int8-qdrant`: the ONNX embedder of step 9, Qdrant Cloud)
-- [ ] `requirements-cloud.txt`, multi-stage `Dockerfile`, image **< 450 MB** compressed
-- [ ] `deploy/env.yaml`
-- [ ] Manual first deploy (`--max-instances 1`, decision 009) + smoke tests + cold start ≤ 15 s
-- [ ] Workload Identity Federation for GitHub
+- [x] `api/app.py`: the cloud profile, J′ (`hybrid-binding-int8-qdrant`: the ONNX embedder of step 9, Qdrant Cloud)
+- [x] Multi-stage `Dockerfile` from `uv.lock`, image **< 450 MB** compressed (236 MB)
+- [x] `deploy/env.yaml`
+- [x] Manual first deploy (`--max-instances 1`, decision 009) + smoke tests
+- [ ] Cold start ≤ 15 s
+- [x] Workload Identity Federation for GitHub
 - [ ] `.github/workflows/deploy.yml` (candidate revision → smoke test → traffic)
-- [ ] Clean up old images after each deploy
+- [x] Clean up old images: a registry cleanup policy keeps the 2 newest
 - [ ] After a week: billing shows EUR 0.00 → screenshot
 
 ---

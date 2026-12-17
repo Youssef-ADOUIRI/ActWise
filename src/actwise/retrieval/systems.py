@@ -34,7 +34,8 @@ from actwise.retrieval.qdrant_hybrid import (
 )
 from actwise.retrieval.rerank import BGE_RERANKER, CrossEncoderReranker
 
-SERVED = "hybrid-binding-qdrant"  # system E′: what the API and the classifier search with
+# What the API and the classifier search with, by PROFILE: E′ on the laptop, J′ on Cloud Run
+PROFILES = {"local": "hybrid-binding-qdrant", "cloud": "hybrid-binding-int8-qdrant"}
 MINILM_FT = "models/minilm-ft"  # evals/train_embedder.py writes it (decision 011)
 MINILM_FT_INT8 = f"{MINILM_FT}-int8"  # evals/export_onnx.py writes it; MINILM_HUB is its copy
 
@@ -45,6 +46,13 @@ class Retriever(Protocol):
     def search(self, query: str, top_k: int = 5) -> list[Hit]:
         """The `top_k` best passages for the query, best first."""
         ...
+
+
+def served_system(profile: str) -> str:
+    """The system a PROFILE serves; an unknown profile is refused, naming the valid ones."""
+    if profile not in PROFILES:
+        raise ValueError(f"PROFILE={profile} is unknown: use one of {', '.join(PROFILES)}")
+    return PROFILES[profile]
 
 
 def bge_m3() -> SentenceTransformerEmbedder:
